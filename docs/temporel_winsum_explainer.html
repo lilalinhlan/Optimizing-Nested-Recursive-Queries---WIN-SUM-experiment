@@ -554,19 +554,6 @@ sp = 0.0                      <span class="c"># winsum' (bản mới)</span>
       với n = 512 là 512 × 513 / 2 = 131.328. Ba cách Temporel đọc một tuple mỗi vòng,
       nên reads = n.</div>
 
-    <div class="sec">reads theo n — ba mức đo thêm trên dữ liệu sinh</div>
-    <table>
-      <tr><th>n</th><th>naive</th><th>ba bản Temporel</th><th>naive / Temporel</th></tr>
-      <tr><td class="num">500</td><td class="num">125.250</td><td class="num">500</td>
-          <td class="num">250,5</td></tr>
-      <tr><td class="num">2.000</td><td class="num">2.001.000</td><td class="num">2.000</td>
-          <td class="num">1.000,5</td></tr>
-      <tr><td class="num">8.000</td><td class="num">32.004.000</td><td class="num">8.000</td>
-          <td class="num">4.000,5</td></tr>
-    </table>
-    <div style="font-size:12.5px;color:#8A7468;margin-top:8px;line-height:1.55">
-      n tăng 4 lần thì reads của naive tăng khoảng 16 lần, của ba bản Temporel tăng 4 lần.</div>
-
     <div class="box note" style="margin-top:14px"><b>Đọc bảng.</b> Số vòng lặp vẫn là n;
       cái giảm là số lượt đọc bên trong mỗi vòng. Chỉ bước 3 làm giảm reads;
       bước 5 làm giảm lượng dữ liệu phải giữ. Hai việc khác nhau, cùng phát sinh
