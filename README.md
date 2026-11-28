@@ -79,7 +79,7 @@ Bộ nhớ runtime (`results/winsum_runtime_memory.csv`):
 
 ## Phạm vi và hạn chế
 
-- Trên dữ liệu thật chỉ có một mức `n = 512`; ba mức còn lại dùng dữ liệu sinh
+- file dữ liệu vec.csv chỉ có một mức `n = 512`; ba mức còn lại dùng dữ liệu sinh
   (`gen_vec`, số thực ngẫu nhiên).
-- Chỉ một bài toán, một chiều, `W = 30`; chưa thử dữ liệu nhiều chiều hay nhiều quan hệ.
+- Chỉ một bài toán, một chiều, `W = 30`; chưa thử dữ liệu nhiều chiều, hay dữ liệu thực tế
 - Mã thực thi do nhóm viết lại bằng Python; không dùng mã do Temporel sinh.
