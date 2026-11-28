@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quy trình Temporel — áp dụng cho bài toán WIN-SUM</title>
+<style>
+  :root{
+    --orange:#E3622B; --orange-d:#B84516; --pale:#FCEBE1; --pale2:#FAF4EF;
+    --ink:#2A211C; --muted:#8A7468; --line:#E9DBD0; --bg:#FFFCFA;
+    --ok:#2E7D4F; --err:#C0392B; --blue:#2D6FA8;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1320px;margin:0 auto;padding:26px 26px 40px}
+  header{display:flex;align-items:flex-start;gap:14px;border-bottom:1px solid var(--line);padding-bottom:14px}
+  .bar{width:6px;height:46px;background:var(--orange);border-radius:2px;flex:none;margin-top:3px}
+  h1{font-size:25px;margin:0 0 5px;letter-spacing:-.2px}
+  .sub{color:var(--muted);font-size:14px;margin:0}
+
+  .steps{display:flex;gap:7px;margin:18px 0 0;flex-wrap:wrap}
+  .pill{
+    border:1px solid var(--line);background:#fff;color:var(--muted);
+    padding:6px 11px;border-radius:20px;font-size:12.5px;cursor:pointer;
+    display:flex;gap:6px;align-items:center;transition:.15s;user-select:none
+  }
+  .pill b{color:var(--orange);font-weight:700}
+  .pill:hover{border-color:var(--orange)}
+  .pill.on{background:var(--pale);border-color:var(--orange);color:var(--orange-d);font-weight:600}
+  .pill.done b{color:var(--ok)}
+
+  main{margin-top:20px}
+  .panel{background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px 20px}
+  .stage{min-height:460px}
+  .stitle{font-size:11.5px;color:var(--orange);font-weight:700;letter-spacing:.08em;
+    text-transform:uppercase;margin-bottom:10px}
+  h2{font-size:19px;margin:0 0 14px}
+
+  .box{border-radius:8px;padding:9px 12px;font-size:13px;line-height:1.5;margin-top:14px}
+  .box.ok{background:#EAF6EF;border:1px solid #BFE3CE;color:#1E5B3A}
+  .box.err{background:#FDECEA;border:1px solid #F5C6C0;color:#8B2A20}
+  .box.note{background:#F2F6FA;border-left:3px solid var(--blue);color:#1D4F73}
+
+  .sec{font-size:13.5px;font-weight:700;margin:22px 0 6px}
+  ul.eval{margin:4px 0 0;padding-left:20px;font-size:13px;line-height:1.6}
+  ul.eval li{margin-bottom:5px}
+
+  pre{background:#F7F3EF;border:1px solid var(--line);border-radius:8px;padding:12px 14px;
+      font-family:Consolas,"Courier New",monospace;font-size:12.5px;line-height:1.62;
+      overflow:auto;margin:0}
+  .k{color:var(--orange-d);font-weight:600}
+  .c{color:#9C8878;font-style:italic}
+
+  table{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:8px}
+  th,td{border:1px solid var(--line);padding:6px 9px;text-align:left}
+  th{background:var(--pale);color:var(--orange-d);font-weight:600}
+  td.num{font-family:Consolas,monospace;text-align:right}
+  tr.hi td{background:#FFF6EE}
+  .big{font-size:14px;font-weight:700;color:var(--orange-d)}
+
+  .strip{display:flex;gap:4px;flex-wrap:wrap;margin:8px 0 4px}
+  .cell{border:1px solid var(--line);border-radius:5px;padding:4px 0;width:38px;text-align:center;
+    font-family:Consolas,monospace;font-size:12px;background:#fff}
+  .cell i{display:block;font-style:normal;font-size:9.5px;color:var(--muted);line-height:1.2}
+  .cell.act{background:var(--pale);border-color:var(--orange)}
+  .cell.cover{background:var(--pale);border-color:var(--orange);font-weight:700;
+    box-shadow:0 0 0 2px rgba(227,98,43,.15)}
+  .demo{margin:14px 0 0;padding:13px 15px;border:1px solid var(--line);border-radius:10px;background:#fff}
+  .demo-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px}
+  .demo input[type=range]{flex:1;min-width:140px;accent-color:var(--orange)}
+  .demo button{font-size:12.5px;padding:3px 10px;border-radius:6px}
+  .demo button.on{background:var(--pale);border-color:var(--orange);
+    color:var(--orange-d);font-weight:600}
+  .demo-sum{font-family:Consolas,monospace;font-size:16px;color:var(--orange-d);font-weight:700}
+
+  svg{width:100%;height:auto;display:block}
+  .nbox{fill:#fff;stroke:#D9C8BC;stroke-width:1.5}
+  .nbox.idb{stroke:var(--orange);stroke-width:2}
+  .nbox.edb{fill:#FAF4EF}
+  .nlabel{font:600 13px "Segoe UI",Arial;fill:var(--ink)}
+  .elabel{font:600 11px Consolas,monospace;fill:var(--muted)}
+  .elabel.ok{fill:var(--ok)}
+
+  footer{display:flex;align-items:center;justify-content:space-between;margin-top:18px;gap:14px}
+  button{font:inherit;font-size:14px;padding:8px 17px;border-radius:8px;cursor:pointer;
+    border:1px solid var(--line);background:#fff;color:var(--ink);transition:.15s}
+  button:hover{border-color:var(--orange);color:var(--orange-d)}
+  button.primary{background:var(--orange);border-color:var(--orange);color:#fff;font-weight:600}
+  button.primary:hover{background:var(--orange-d);color:#fff}
+  button:disabled{opacity:.35;cursor:not-allowed}
+  .prog{flex:1;height:4px;background:var(--line);border-radius:3px;overflow:hidden}
+  .prog i{display:block;height:100%;background:var(--orange);width:0;transition:.25s}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="bar"></div>
+    <div>
+      <h1>Quy trình Temporel — áp dụng cho bài toán WIN-SUM</h1>
+      <p class="sub">Sáu bước theo Hình 2 của bài báo · dữ liệu từ <code>vec.csv</code> (n = 512, W = 30)</p>
+    </div>
+  </header>
+
+  <div class="steps" id="steps"></div>
+
+  <main>
+    <section class="panel stage" id="stage"></section>
+  </main>
+
+  <footer>
+    <button id="prev">← Bước trước</button>
+    <div class="prog"><i id="prog"></i></div>
+    <button id="next" class="primary">Bước tiếp →</button>
+  </footer>
+</div>
+
+<script>
+// Dữ liệu: 12 phần tử đầu của vec.csv
+const VEC12 = [1, 8, 5, 2, 9, 6, 3, 10, 7, 4, 1, 8];
+
+// Tổng theo từng mốc với W = 5 trên 12 phần tử đầu — khớp dữ liệu của demo.
+const EX_ROWS = VEC12.map((a, k) => ({
+  i: k + 1,
+  a,
+  s: VEC12.slice(Math.max(0, k + 1 - 5), k + 1).reduce((x, y) => x + y, 0)
+}));
+
+// ---- Demo cửa sổ trượt: dùng 12 số đầu với W = 3 hoặc 5 để nhìn thấy khung di chuyển.
+// Lần chạy thật dùng W = 30 trên cả 512 số nên không vẽ vừa một hàng.
+let demoPos = 0, demoW = 5;
+const DEMO_N = VEC12.length;
+const demoMax = () => DEMO_N - demoW;
+
+function demoScaffold(){
+  return `
+    <div class="strip" id="dcells">
+      ${VEC12.map((v, k) => `<div class="cell"><i>a${k + 1}</i>${v}</div>`).join("")}
+    </div>
+    <div class="demo-row" style="margin-top:12px">
+      <button data-demo="left" id="dleft">←</button>
+      <input type="range" min="0" max="4" value="0" step="1" data-demo="range" id="drange">
+      <button data-demo="right" id="dright">→</button>
+      <span style="color:#8A7468;margin-left:6px">W =</span>
+      <button data-demo="w3" id="dw3">3</button>
+      <button data-demo="w5" id="dw5">5</button>
+    </div>
+    <div class="demo-row" style="margin-top:10px">
+      <span id="dwin"></span>
+      <span style="font-family:Consolas,monospace" id="dvals"></span>
+      <span>=</span><span class="demo-sum" id="dsum">0</span>
+    </div>
+    <div style="font-size:12.5px;color:#8A7468;margin-top:7px;line-height:1.5" id="dstep"></div>`;
+}
+
+function updateDemo(){
+  demoPos = Math.max(0, Math.min(demoPos, demoMax()));
+  const W = demoW, maxPos = demoMax();
+  document.querySelectorAll("#dcells .cell").forEach((c, k) =>
+    c.classList.toggle("cover", k >= demoPos && k < demoPos + W));
+
+  const win = VEC12.slice(demoPos, demoPos + W);
+  const sum = win.reduce((a, b) => a + b, 0);
+
+  document.getElementById("dwin").innerHTML =
+    `Khung che <b>a${demoPos + 1} … a${demoPos + W}</b>:`;
+  document.getElementById("dvals").textContent = win.join(" + ");
+  document.getElementById("dsum").textContent = sum;
+
+  const r = document.getElementById("drange");
+  r.max = maxPos; r.value = demoPos;
+  document.getElementById("dleft").disabled = demoPos === 0;
+  document.getElementById("dright").disabled = demoPos === maxPos;
+  document.getElementById("dw3").classList.toggle("on", W === 3);
+  document.getElementById("dw5").classList.toggle("on", W === 5);
+
+  const step = document.getElementById("dstep");
+  if (demoPos === 0){
+    step.textContent = "Vị trí đầu: khung che W số đầu tiên. Bấm → hoặc kéo thanh trượt để xem các vị trí sau.";
+  } else {
+    const prev = VEC12.slice(demoPos - 1, demoPos - 1 + W).reduce((a, b) => a + b, 0);
+    step.innerHTML = `So với vị trí trước: <b>${sum} = ${prev} + ${win[W - 1]} − ${VEC12[demoPos - 1]}</b>
+      — cộng số mới vào, trừ số vừa ra khỏi khung.`;
+  }
+}
+
+function bindDemo(){
+  const box = document.getElementById("demo");
+  if (!box) return;
+  box.addEventListener("click", e => {
+    const a = e.target.dataset.demo;
+    if (!a) return;
+    if (a === "left")  demoPos -= 1;
+    if (a === "right") demoPos += 1;
+    if (a === "w3") demoW = 3;
+    if (a === "w5") demoW = 5;
+    updateDemo();
+  });
+  box.addEventListener("input", e => {
+    if (e.target.dataset.demo === "range"){ demoPos = +e.target.value; updateDemo(); }
+  });
+  updateDemo();
+}
+
+const STEPS = [
+// ---------------------------------------------------------------- 0
+{
+  num: "▸", short: "Đầu vào",
+  title: "Đầu vào: Chương trình Win-sum viết bằng Datalog",
+  render: () => `
+    <div style="font-size:14px;line-height:1.65">
+      <b>Bài toán.</b> Cho một <b>vector</b> gồm n phần tử. Tại mỗi vị trí i, cần biết
+      <b>tổng của W số gần nhất</b> tính đến i.
+    </div>
+
+    <div class="demo" id="demo">${demoScaffold()}</div>
+
+    <div style="font-size:13.5px;margin:16px 0 6px">
+      <b>Ví dụ từng mốc</b> — 12 phần tử đầu, W = 5:</div>
+    <table>
+      <tr><th>i</th><th>a</th><th>Tổng W số gần nhất</th></tr>
+      ${EX_ROWS.map(r => `<tr><td class="num">${r.i}</td><td class="num">${r.a}</td>
+        <td class="num">${r.s}</td></tr>`).join("")}
+    </table>
+
+    <div style="font-size:13.5px;margin:16px 0 6px"><b>Dữ liệu của kịch bản</b></div>
+    <div style="font-size:13px;color:#8A7468;margin-bottom:6px">
+      Đọc từ <code>vec.csv</code>: cột <code>i</code> là vị trí, cột <code>a</code> là giá trị.</div>
+    <table>
+      <tr><th>Dữ liệu vào</th><th>Giá trị</th></tr>
+      <tr><td>Vector</td><td>512 phần tử</td></tr>
+      <tr><td>Miền giá trị</td><td>số nguyên từ 1 đến 10</td></tr>
+      <tr><td>Cửa sổ W</td><td class="num">30</td></tr>
+    </table>
+
+    <div style="font-size:13.5px;margin:16px 0 6px">
+      <b>Chương trình</b> mô tả bài toán, viết bằng Datalog:</div>
+    <pre><span class="c">% WIN-SUM — ba mệnh đề: một cơ sở, hai trường hợp (khung chưa đầy / khung đã đầy)</span>
+<span class="k">winsum</span>(0, 0).                          <span class="c">% mệnh đề 1 — mốc 0: tổng bằng 0</span>
+
+<span class="c">% mệnh đề 2 — giai đoạn đầu, cửa sổ chưa đầy</span>
+<span class="k">winsum</span>(i+1, s) :- i &lt;  W, <span class="k">winsum</span>(i, a'), vec(i+1, a),
+                   s = a' + a.
+
+<span class="c">% mệnh đề 3 — cửa sổ đã đầy</span>
+<span class="k">winsum</span>(i+1, s) :- i &gt;= W, <span class="k">winsum</span>(i, a'), vec(i+1, a1),
+                   vec(i-W+1, a2), s = a' + a1 - a2.
+
+<span class="k">query</span>(s) :- <span class="k">winsum</span>(last, s).          <span class="c">% lấy tổng ở mốc cuối</span></pre>`
+},
+// ---------------------------------------------------------------- 1
+{
+  num: "1", short: "Tìm nhóm gọi vòng tròn",
+  title: "Bước 1 — Tìm nhóm quan hệ gọi vòng tròn (Strongly Connected Components - SCC)",
+  render: () => `
+    <div style="display:flex;flex-wrap:wrap;gap:18px">
+
+      <div style="flex:1 1 320px">
+        <div style="font-size:12px;color:#B84516;font-weight:700;margin-bottom:2px">
+          a) Hình gốc — ba quan hệ gọi vòng tròn</div>
+        <svg viewBox="0 -14 400 296">
+          <defs>
+            <marker id="arAg" viewBox="0 0 10 10" refX="9" refY="5"
+              markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 0 L 10 5 L 0 10 z" fill="#B9A695"/></marker>
+            <marker id="arAo" viewBox="0 0 10 10" refX="9" refY="5"
+              markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 0 L 10 5 L 0 10 z" fill="#E3622B"/></marker>
+          </defs>
+
+          <ellipse cx="145" cy="50" rx="59" ry="26"
+            fill="#FCEBE1" stroke="#E3622B" stroke-width="2"/>
+          <text class="nlabel" x="145" y="55" text-anchor="middle">model</text>
+          <ellipse cx="320" cy="50" rx="63" ry="26"
+            fill="#FCEBE1" stroke="#E3622B" stroke-width="2"/>
+          <text class="nlabel" x="320" y="55" text-anchor="middle">gradient</text>
+          <ellipse cx="230" cy="170" rx="62" ry="26"
+            fill="#FCEBE1" stroke="#E3622B" stroke-width="2"/>
+          <text class="nlabel" x="230" y="175" text-anchor="middle">predict</text>
+
+          <line x1="256" y1="50" x2="206" y2="50" stroke="#E3622B" stroke-width="1.8"
+                marker-end="url(#arAo)"/>
+          <text class="elabel" x="231" y="36" text-anchor="middle"
+                style="fill:#E3622B">{t → t+1}</text>
+
+          <line x1="176" y1="72" x2="196" y2="148" stroke="#B9A695" stroke-width="1.8"
+                marker-end="url(#arAg)"/>
+          <text class="elabel" x="150" y="116" text-anchor="middle">{t → t}</text>
+
+          <line x1="262" y1="146" x2="276" y2="69" stroke="#B9A695" stroke-width="1.8"
+                marker-end="url(#arAg)"/>
+          <text class="elabel" x="306" y="112" text-anchor="middle">{t → t}</text>
+
+          <path d="M 88 42 C 32 30, 38 78, 88 62" fill="none" stroke="#E3622B"
+                stroke-width="1.8" marker-end="url(#arAo)"/>
+          <text class="elabel" x="50" y="104" text-anchor="middle"
+                style="fill:#E3622B">{t → t+1}</text>
+
+          <ellipse cx="62" cy="210" rx="52" ry="24" fill="#fff" stroke="#B9A695"
+            stroke-width="1.5" stroke-dasharray="5 3"/>
+          <text class="nlabel" x="62" y="215" text-anchor="middle"
+            style="font-weight:500;fill:#8A7468">query</text>
+          <line x1="98" y1="193" x2="106" y2="72" stroke="#B9A695" stroke-width="1.8"
+                marker-end="url(#arAg)"/>
+          <text class="elabel" x="92" y="142" text-anchor="end">đọc một lần</text>
+        </svg>
+        <div style="font-size:12.5px;color:#8A7468;line-height:1.5">
+          Ba quan hệ gọi vòng tròn → <b>một</b> nhóm. <code>query</code> đọc một lần, không
+          tạo vòng.
+          <div style="margin-top:4px">Cam: sang mốc kế tiếp · Xám: cùng mốc.</div>
+        </div>
+      </div>
+
+      <div style="flex:1 1 320px">
+        <div style="font-size:12px;color:#B84516;font-weight:700;margin-bottom:2px">
+          b) WIN-SUM — một quan hệ tự gọi</div>
+        <svg viewBox="0 -20 400 300">
+          <defs>
+            <marker id="arBg" viewBox="0 0 10 10" refX="9" refY="5"
+              markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 0 L 10 5 L 0 10 z" fill="#B9A695"/></marker>
+            <marker id="arBo" viewBox="0 0 10 10" refX="9" refY="5"
+              markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 0 L 10 5 L 0 10 z" fill="#E3622B"/></marker>
+          </defs>
+
+          <ellipse cx="205" cy="70" rx="64" ry="26"
+            fill="#FCEBE1" stroke="#E3622B" stroke-width="2"/>
+          <text class="nlabel" x="205" y="75" text-anchor="middle">winsum</text>
+
+          <path d="M 178 46 C 156 -12, 258 -12, 236 44" fill="none" stroke="#E3622B"
+                stroke-width="1.8" marker-end="url(#arBo)"/>
+          <text class="elabel" x="262" y="16" style="fill:#E3622B">{i → i+1}</text>
+
+          <ellipse cx="78" cy="205" rx="56" ry="24" fill="#FAF4EF" stroke="#D9C8BC"
+            stroke-width="1.5"/>
+          <text class="nlabel" x="78" y="210" text-anchor="middle"
+            style="font-weight:500;fill:#8A7468;font-size:12.5px">vec</text>
+
+          <ellipse cx="332" cy="205" rx="58" ry="24" fill="#fff" stroke="#B9A695"
+            stroke-width="1.5" stroke-dasharray="5 3"/>
+          <text class="nlabel" x="332" y="210" text-anchor="middle"
+            style="font-weight:500;fill:#8A7468">query</text>
+
+          <line x1="118" y1="188" x2="166" y2="92" stroke="#B9A695" stroke-width="1.8"
+                marker-end="url(#arBg)"/>
+          <text class="elabel" x="98" y="152" text-anchor="middle">vec(i, a)</text>
+
+          <line x1="300" y1="185" x2="244" y2="92" stroke="#B9A695" stroke-width="1.8"
+                marker-end="url(#arBg)"/>
+          <text class="elabel" x="300" y="140">đọc một lần</text>
+        </svg>
+        <div style="font-size:12.5px;color:#8A7468;line-height:1.5">
+          <code>winsum</code> tự gọi mình → <b>một</b> nhóm. <code>vec</code> và
+          <code>query</code> không tạo vòng.
+        </div>
+      </div>
+    </div>
+
+    <div class="box ok" style="margin-top:16px">Số vòng lặp bằng <b>số nhóm có vòng</b>,
+      không bằng số quan hệ trong nhóm.</div>`
+},
+// ---------------------------------------------------------------- 2
+{
+  num: "2", short: "Kiểm tra phân tầng",
+  title: "Bước 2 — Kiểm tra điều kiện phân tầng theo thời gian (Check T-stratification)",
+  render: () => `
+    <svg viewBox="0 0 620 190">
+      <defs><marker id="arOk" viewBox="0 0 10 10" refX="9" refY="5"
+        markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M 0 0 L 10 5 L 0 10 z" fill="#2E7D4F"/></marker></defs>
+      <rect class="nbox idb" x="235" y="65" width="160" height="52" rx="8"/>
+      <text class="nlabel" x="315" y="97" text-anchor="middle">winsum</text>
+      <path d="M 285 65 C 235 10, 395 10, 345 65" stroke="#2E7D4F" stroke-width="2.2"
+            fill="none" marker-end="url(#arOk)"/>
+      <rect x="255" y="2" width="120" height="18" rx="4" fill="#FFFCFA"/>
+      <text class="elabel ok" x="315" y="15" text-anchor="middle">{i → i+1}</text>
+      <text x="315" y="150" text-anchor="middle" style="font:13px 'Segoe UI';fill:#2E7D4F">
+        mỗi lượt tiến một mốc → xếp được thứ tự</text>
+    </svg>
+    <div class="box ok"><b>Hợp lệ.</b> Vòng có cạnh tiến thời gian nên xác định được
+      mốc nào tính trước, mốc nào tính sau.</div>
+    <div class="box err" style="margin-top:8px"><b>Nếu sai:</b> ví dụ đổi thành
+      <code>winsum(i, s) :- winsum(i, a'), …</code> — cạnh thành <code>{i → i}</code>,
+      không tiến thời gian, quy trình dừng và báo lỗi.</div>`
+},
+// ---------------------------------------------------------------- 3
+{
+  num: "3", short: "Tách theo mốc thời gian",
+  title: "Bước 3 — Tách mỗi mốc thành một phiên bản riêng (Temporalization)",
+  render: () => `
+    <div style="font-size:12.5px;color:#8A7468;margin-bottom:6px">
+      Trước: một quan hệ, cột i là dữ liệu (ví dụ thu nhỏ W = 5)</div>
+    <pre>winsum (i, s)
+   0 |  0
+   1 |  1
+   2 |  9
+   3 | 14   …</pre>
+    <div style="font-size:12.5px;color:#8A7468;margin:14px 0 6px">
+      Sau: mỗi mốc một phiên bản, cột i biến mất
+      <span style="color:#B84516">(ví dụ thu nhỏ W = 5)</span></div>
+    <div class="strip">
+      <div class="cell act"><i>t=0</i>0</div>
+      <div class="cell act"><i>t=1</i>1</div>
+      <div class="cell act"><i>t=2</i>9</div>
+      <div class="cell act"><i>t=3</i>14</div>
+      <div class="cell act"><i>t=4</i>16</div>
+      <div class="cell act"><i>t=5</i>25</div>
+      <div class="cell act"><i>t=6</i>30</div>
+      <div class="cell"><i>…</i>…</div>
+    </div>
+    <div style="font-size:12.5px;color:#8A7468;margin-top:10px">
+      Lần chạy (W = 30, n = 512): có <b>513 phiên bản</b>,
+      phiên bản cuối là <b>winsum{512} = 165</b>.</div>
+    <div class="box note">Đây là chỗ quyết định. Mỗi phiên bản chỉ phụ thuộc phiên bản liền trước,
+      nên mới biết chắc phiên bản nào không ai đọc lại — tiền đề để bước 5 bỏ bớt.</div>
+    <div class="box err" style="margin-top:8px"><b>Bước này làm bộ nhớ tăng, không giảm.</b>
+      Cách tính lại từ đầu giữ 513 tuple trong <b>một</b> bảng, peak 100,5 KB. Bản tách mốc
+      cũng giữ 513 tuple, nhưng mỗi mốc là một phiên bản riêng, mỗi phiên bản một đối tượng
+      kèm chi phí quản lý — 514 container, peak 149,3 KB. Bước 5 là bước làm giảm bộ nhớ.</div>`
+},
+// ---------------------------------------------------------------- 4
+{
+  num: "4", short: "Lập thứ tự thực thi",
+  title: "Bước 4 — Lập thứ tự thực thi (Scheduling)",
+  render: () => `
+    <pre><span class="c">% dạng vòng lặp sau khi lập lịch</span>
+<span class="k">winsum</span>{0} := (s = 0).                    <span class="c">% mệnh đề 1 — ngoài vòng</span>
+
+<span class="k">for</span> i <span class="k">from</span> 0 <span class="k">to</span> n-1
+
+    <span class="k">winsum</span>{i+1}(s) += <span class="k">winsum</span>{i}(a'), vec(i+1, a),      <span class="c">% mệnh đề 2</span>
+                       (i &lt; W), s = a' + a
+
+    <span class="k">winsum</span>{i+1}(s) += <span class="k">winsum</span>{i}(a'), vec(i+1, a1),    <span class="c">% mệnh đề 3</span>
+                       vec(i-W+1, a2),
+                       (i &gt;= W), s = a' + a1 - a2
+
+<span class="k">end</span>
+
+<span class="k">query</span>(s) := <span class="k">winsum</span>{n}(s).</pre>
+    <div class="box note">Mỗi vòng chỉ sinh <b>một</b> giá trị mới. Nhưng bản chưa tối ưu
+      vẫn giữ lại toàn bộ n + 1 phiên bản đã sinh.</div>`
+},
+// ---------------------------------------------------------------- 5
+{
+  num: "5", short: "Tối ưu",
+  title: "Bước 5 — Tối ưu: bỏ cột thừa, bỏ phiên bản thừa (Subsumption and Temporal Elimination)",
+  render: () => `
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+      <div>
+        <div style="font-size:12px;color:#B84516;font-weight:700;margin-bottom:5px">5a · bỏ cột i</div>
+        <pre style="font-size:11.5px;padding:9px">trước:  winsum{t}(i, s)   ← 2 cột
+sau:    winsum{t}(s)      ← 1 cột</pre>
+      </div>
+      <div>
+        <div style="font-size:12px;color:#B84516;font-weight:700;margin-bottom:5px">5b · bỏ phiên bản</div>
+        <pre style="font-size:11.5px;padding:9px">trước:  winsum{0} … winsum{n}
+sau:    winsum  →  winsum'
+        đầu vòng: winsum := winsum'</pre>
+      </div>
+    </div>
+    <div style="font-size:12.5px;color:#8A7468;margin:14px 0 4px">
+      reads không đổi, nhưng số ô nhớ giảm từ n + 1 xuống 2. Hai ô đó là hai biến trạng thái,
+      mỗi biến giữ một giá trị — ví dụ thu nhỏ W = 5, cuối mốc 5 và sang mốc 6:</div>
+    <div class="strip">
+      <div class="cell act"><i>winsum</i>25</div>
+      <div class="cell act"><i>winsum'</i>30</div>
+    </div>
+    <div class="box note">Vì reads không đổi, bước này chỉ giảm lượng dữ liệu phải giữ,
+      không giảm số lượt đọc.</div>
+    <div class="box ok" style="margin-top:8px"><b>Bộ nhớ giảm ở đây, không phải ở bước 3.</b>
+      Bỏ cột <code>i</code> làm mỗi bản nhẹ đi; bỏ phiên bản thừa làm số ô nhớ từ 513 xuống 2.
+      Cùng phép đo ở n = 512: khoảng 0,2 KB, thấp hơn cách tính lại từ đầu (100,5 KB) và
+      bản chưa tối ưu ở bước 3 (149,3 KB).</div>`
+},
+// ---------------------------------------------------------------- 6
+{
+  num: "6", short: "Sinh mã",
+  title: "Bước 6 — Sinh mã Julia",
+  render: () => `
+    <pre><span class="c"># Julia — dạng rút gọn của mã Temporel sinh, nhóm viết lại</span>
+s  = 0.0                      <span class="c"># winsum  (bản cũ)</span>
+sp = 0.0                      <span class="c"># winsum' (bản mới)</span>
+<span class="k">for</span> i <span class="k">in</span> 0:n-1
+    s = sp                    <span class="c"># bản cũ nhận bản mới</span>
+    <span class="k">if</span> i &lt; w
+        sp = s + vecA[i+1]
+    <span class="k">else</span>
+        sp = s + vecA[i+1] - vecA[i-w+1]
+    <span class="k">end</span>
+<span class="k">end</span>
+<span class="k">return</span> sp                     <span class="c"># query(s) := winsum'(s)</span></pre>
+    <div class="box ok">Với <code>vec.csv</code>: <b>winsum(512) = 165</b> — đúng bằng tổng
+      30 số cuối. Kiểm được bằng tay: dãy lặp lại 10 số một lần, mỗi lần tổng 55,
+      và W = 30 gồm đúng 3 lần lặp nên 3 × 55 = 165.</div>`
+},
+// ---------------------------------------------------------------- 7
+{
+  num: "✓", short: "Kết quả đo",
+  title: "Kết quả: tuples và reads của bốn cách cài đặt",
+  render: () => `
+    <div class="sec" style="margin-top:0">Luồng thực hiện</div>
+    <div style="font-size:12.5px;color:#8A7468;margin-bottom:6px">
+      Bước 1–5 chạy trên <code>vec.csv</code> (n = 512, W = 30); bước 6 chạy thêm ba mức n
+      trên dữ liệu sinh.</div>
+    <table>
+      <tr><th>Bước</th><th>Việc làm</th><th>Tệp</th><th>Kết quả</th></tr>
+      <tr><td class="num">1</td><td>Đọc dữ liệu</td><td><code>vec.csv</code></td>
+          <td>n = 512, W = 30</td></tr>
+      <tr><td class="num">2</td><td>Cài bốn biến thể: Naive, TempoDL unopt, Subsumption, Sub+Elim</td>
+          <td><code>winsum_experiment.py</code><br><code>track_temporel_full.py</code></td>
+          <td>4 hàm Python</td></tr>
+      <tr><td class="num">3</td><td>Đếm tuples, reads và thời gian ở n = 512</td>
+          <td><code>winsum_experiment_csv.log</code></td>
+          <td class="num">tuples 513 ở cả bốn<br>reads 131.328 / 512 / 512 / 512<br>
+            thời gian 0,0478 / 0,0004 / 0,0001 / 0,0001 s</td></tr>
+      <tr><td class="num">4</td><td>Đo bộ nhớ phía biên dịch sau mỗi trạng thái:
+          0, 1, 2, 3, 4, 5a, 5b, 6 (8 trạng thái; 0 là chương trình Datalog đầu vào)</td>
+          <td><code>track_temporel_full.py</code></td>
+          <td class="num">versions 513 → 2<br>rules 4, atoms 10</td></tr>
+      <tr><td class="num">5</td><td>Đo bộ nhớ dữ liệu trong từng vòng (tracemalloc)</td>
+          <td><code>winsum_runtime_memory.csv</code></td>
+          <td class="num">100,5 / 149,3 / 33,0 / 0,2 KB<br>facts 513 → 513 → 513 → 2<br>
+            containers 1 → 514 → 1 → 0</td></tr>
+      <tr><td class="num">6</td><td>Chạy thêm ở n = 500, 2.000, 8.000 (dữ liệu sinh)</td>
+          <td><code>winsum_experiment_sizes.log</code></td>
+          <td class="num">reads naive 125.250 / 2.001.000 / 32.004.000<br>
+            reads Temporel 500 / 2.000 / 8.000</td></tr>
+    </table>
+    <div style="font-size:12.5px;color:#8A7468;margin-top:8px;line-height:1.55">
+      Mọi số bộ nhớ trong trang lấy từ <code>winsum_runtime_memory.csv</code>, không lấy từ
+      <code>winsum_memory_log.csv</code> (hai tệp đo hai script khác nhau nên peak chênh nhau).</div>
+    
+    <div class="sec">Đo được gì — bốn cách cài đặt ở n = 512</div>
+    <table>
+      <tr><th>Cách cài đặt</th><th>Làm gì</th><th>tuples</th><th>reads</th><th>thời gian (s)</th></tr>
+      <tr><td><code>naive</code></td><td>tính lại từ đầu mỗi vòng</td>
+          <td class="num">513</td><td class="num">131.328</td><td class="num">0,0478</td></tr>
+      <tr><td><code>tempodl_unopt</code></td><td>tách mốc thời gian, chưa tối ưu</td>
+          <td class="num">513</td><td class="num">512</td><td class="num">0,0004</td></tr>
+      <tr><td><code>tempodl_sub</code></td><td>thêm subsumption</td>
+          <td class="num">513</td><td class="num">512</td><td class="num">0,0001</td></tr>
+      <tr><td><code>tempodl_sub_elim</code></td><td>thêm elimination</td>
+          <td class="num">513</td><td class="num">512</td><td class="num">0,0001</td></tr>
+    </table>
+    <div style="font-size:12.5px;color:#8A7468;margin-top:8px;line-height:1.55">
+      Cả bốn cách đều sinh n + 1 = 513 tuple, nên cột tuples giống nhau.
+      Cách tính lại từ đầu đọc lại cả bảng mỗi vòng nên reads = 1 + 2 + … + n = n(n + 1)/2;
+      với n = 512 là 512 × 513 / 2 = 131.328. Ba cách Temporel đọc một tuple mỗi vòng,
+      nên reads = n.</div>
+
+    <div class="sec">reads theo n — ba mức đo thêm trên dữ liệu sinh</div>
+    <table>
+      <tr><th>n</th><th>naive</th><th>ba bản Temporel</th><th>naive / Temporel</th></tr>
+      <tr><td class="num">500</td><td class="num">125.250</td><td class="num">500</td>
+          <td class="num">250,5</td></tr>
+      <tr><td class="num">2.000</td><td class="num">2.001.000</td><td class="num">2.000</td>
+          <td class="num">1.000,5</td></tr>
+      <tr><td class="num">8.000</td><td class="num">32.004.000</td><td class="num">8.000</td>
+          <td class="num">4.000,5</td></tr>
+    </table>
+    <div style="font-size:12.5px;color:#8A7468;margin-top:8px;line-height:1.55">
+      n tăng 4 lần thì reads của naive tăng khoảng 16 lần, của ba bản Temporel tăng 4 lần.</div>
+
+    <div class="box note" style="margin-top:14px"><b>Đọc bảng.</b> Số vòng lặp vẫn là n;
+      cái giảm là số lượt đọc bên trong mỗi vòng. Chỉ bước 3 làm giảm reads;
+      bước 5 làm giảm lượng dữ liệu phải giữ. Hai việc khác nhau, cùng phát sinh
+      từ một quan sát: mỗi mốc chỉ cần mốc liền trước.</div>
+    <div class="box err" style="margin-top:8px"><b>reads không phải thời gian.</b>
+      Ít reads hơn không có nghĩa chạy nhanh tương ứng: mỗi lượt đọc có chi phí khác nhau,
+      và thời gian còn phụ thuộc ngôn ngữ lẫn máy. reads là đại lượng đáng tin
+      vì nó không phụ thuộc môi trường chạy.</div>
+
+    <div class="sec">Đánh giá</div>
+    <ul class="eval">
+      <li><b>Đạt được.</b> Thực nghiệm tái hiện được đóng góp chính của bài báo:
+        Temporalization đưa chi phí đọc từ bậc hai về bậc một — khi n tăng 4 lần (2.000 lên
+        8.000), reads của cách tính lại từ đầu tăng 16 lần còn ba bản Temporel tăng 4 lần.
+        Subsumption và elimination làm giảm lượng dữ liệu phải giữ.</li>
+    </ul>
+
+    <div style="font-weight:700;font-size:13px;margin:14px 0 4px">Hạn chế</div>
+    <table>
+      <tr><th>Mục</th><th>Thực tế của nhóm</th><th>Ảnh hưởng tới kết luận</th></tr>
+      <tr>
+        <td><b>Mã nguồn Temporel</b></td>
+        <td>Không được công bố, nên sáu bước biên dịch nhóm thực hiện bằng tay.</td>
+        <td>Không đo được tốc độ và độ đúng của chính trình biên dịch. Kết quả là của
+          quy trình được làm đúng thứ tự, không phải của công cụ Temporel.</td>
+      </tr>
+      <tr>
+        <td><b>Dữ liệu</b></td>
+        <td>Một bài toán duy nhất: vector một chiều, W = 30. Trên <code>vec.csv</code> chỉ có
+          n = 512; ba mức n = 500, 2.000, 8.000 chạy trên dữ liệu sinh
+          (<code>gen_vec</code>, số thực ngẫu nhiên), không phải vec.csv.</td>
+        <td>Chưa chứng minh được cho dữ liệu nhiều chiều, nhiều quan hệ, hay đệ quy
+          lồng nhiều tầng.</td>
+      </tr>
+      <tr>
+        <td><b>Cài đặt</b></td>
+        <td>Chạy trên một máy cá nhân, không chạy song song hay phân tán,
+          không lấy trung vị qua nhiều lần.</td>
+        <td>Số thời gian và peak KB đổi giữa các lần chạy nên chỉ mang tính tham khảo,
+          không so được với số công bố trong bài báo. facts và containers là số đếm
+          cấu trúc nên lặp lại được.</td>
+      </tr>
+      <tr>
+        <td><b>Mã thực thi</b></td>
+        <td>Nhóm tự viết lại bằng Python, không dùng mã do Temporel sinh. Khối mã Julia ở
+          bước 6 là dạng rút gọn nhóm viết lại để minh hoạ, không chạy trong thực nghiệm.</td>
+        <td>Con số phản ánh bản cài đặt của nhóm. So sánh giữa bốn biến thể vẫn có nghĩa,
+          vì chúng chạy cùng một môi trường.</td>
+      </tr>
+    </table>
+    <div class="box ok" style="margin-top:12px"><b>Kết luận.</b> Các hạn chế trên xuất phát từ
+      điều kiện thực nghiệm, không làm thay đổi kết luận. Phương pháp chỉ có lợi khi hội đủ
+      ba điều kiện: chương trình có vòng đệ quy tiến theo thời gian; quan hệ rút gọn được
+      về dạng mỗi mốc chỉ còn một dòng một cột; và số mốc thời gian đủ lớn.`
+}
+];
+
+let cur = 0;
+
+function renderPills(){
+  document.getElementById("steps").innerHTML = STEPS.map((s,i)=>
+    `<div class="pill ${i===cur?'on':''} ${i<cur?'done':''}" data-i="${i}">
+       <b>${s.num}</b>${s.short}</div>`).join("");
+  document.querySelectorAll(".pill").forEach(p=>{
+    p.onclick = () => { cur = +p.dataset.i; render(); };
+  });
+}
+
+function render(){
+  const s = STEPS[cur];
+  renderPills();
+
+  document.getElementById("stage").innerHTML =
+    `<div class="stitle">${/^\d$/.test(s.num) ? 'Bước ' + s.num + ' / 6' : (s.num==='✓' ? 'Kết quả' : 'Điểm xuất phát')}</div>
+     <h2>${s.title}</h2>
+     <div style="margin-top:12px">${s.render()}</div>`;
+
+  if (document.getElementById("demo")) bindDemo();
+
+  document.getElementById("prev").disabled = cur === 0;
+  document.getElementById("next").disabled = cur === STEPS.length - 1;
+  document.getElementById("prog").style.width = (cur / (STEPS.length - 1) * 100) + "%";
+}
+
+document.getElementById("prev").onclick = () => { if(cur>0){cur--;render();} };
+document.getElementById("next").onclick = () => { if(cur<STEPS.length-1){cur++;render();} };
+document.addEventListener("keydown", e=>{
+  if(e.key==="ArrowRight"||e.key===" ") { if(cur<STEPS.length-1){cur++;render();} }
+  if(e.key==="ArrowLeft") { if(cur>0){cur--;render();} }
+});
+
+const qs = new URLSearchParams(location.search);
+if(qs.has("s")){ const v = parseInt(qs.get("s"),10); if(v>=0 && v<STEPS.length) cur = v; }
+
+render();
+</script>
+</body>
+</html>
